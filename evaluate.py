@@ -1,9 +1,14 @@
 """Black-box HTTP chat evaluation. No intent IDs or expected outcomes sent to Genie."""
 
-import sys, time, json, statistics
-import httpx
-from seed import read
+import json
+import statistics
+import sys
+import time
 from pathlib import Path
+
+import httpx
+
+from seed import read
 
 rows = []
 restaurants = {r["id"]: r for r in read("restaurants")}

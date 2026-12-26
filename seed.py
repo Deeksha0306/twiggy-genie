@@ -1,4 +1,9 @@
-import json, io, zipfile, hashlib, urllib.request, pathlib
+import hashlib
+import io
+import json
+import pathlib
+import urllib.request
+import zipfile
 
 root = pathlib.Path("data/twiggy_genie_v1")
 

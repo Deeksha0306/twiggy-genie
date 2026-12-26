@@ -1,5 +1,7 @@
+import os
+import sys
+
 from playwright.sync_api import sync_playwright
-import sys, os
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(

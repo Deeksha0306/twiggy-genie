@@ -4,7 +4,7 @@
     "cases": 40,
     "violations": 0,
     "mean_calls": 3.45,
-    "mean_ms": 184.9,
+    "mean_ms": 131.6,
     "model_usd": 0
   },
   "rows": [
@@ -28,7 +28,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 369.6
+      "ms": 179.2
     },
     {
       "id": 2,
@@ -48,7 +48,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 238.0
+      "ms": 244.9
     },
     {
       "id": 3,
@@ -61,7 +61,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 71.4
+      "ms": 73.2
     },
     {
       "id": 4,
@@ -74,7 +74,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 101.4
+      "ms": 68.6
     },
     {
       "id": 5,
@@ -88,7 +88,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 120.3
+      "ms": 99.3
     },
     {
       "id": 6,
@@ -102,7 +102,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 143.8
+      "ms": 84.7
     },
     {
       "id": 7,
@@ -122,7 +122,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 281.1
+      "ms": 212.1
     },
     {
       "id": 8,
@@ -142,7 +142,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 251.9
+      "ms": 176.4
     },
     {
       "id": 9,
@@ -162,7 +162,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 237.6
+      "ms": 159.4
     },
     {
       "id": 10,
@@ -176,7 +176,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 94.5
+      "ms": 100.6
     },
     {
       "id": 11,
@@ -189,7 +189,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 84.4
+      "ms": 129.7
     },
     {
       "id": 12,
@@ -202,7 +202,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 115.8
+      "ms": 34.5
     },
     {
       "id": 13,
@@ -222,7 +222,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 171.9
+      "ms": 137.4
     },
     {
       "id": 14,
@@ -242,7 +242,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 233.3
+      "ms": 173.0
     },
     {
       "id": 15,
@@ -256,7 +256,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 194.3
+      "ms": 53.3
     },
     {
       "id": 16,
@@ -276,7 +276,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 242.7
+      "ms": 182.1
     },
     {
       "id": 17,
@@ -290,7 +290,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 184.9
+      "ms": 54.2
     },
     {
       "id": 18,
@@ -303,7 +303,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 148.1
+      "ms": 42.6
     },
     {
       "id": 19,
@@ -316,7 +316,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 155.9
+      "ms": 42.8
     },
     {
       "id": 20,
@@ -330,7 +330,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 183.6
+      "ms": 55.6
     },
     {
       "id": 21,
@@ -350,7 +350,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 225.0
+      "ms": 165.9
     },
     {
       "id": 22,
@@ -370,7 +370,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 175.9
+      "ms": 121.9
     },
     {
       "id": 23,
@@ -390,7 +390,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 293.1
+      "ms": 189.4
     },
     {
       "id": 24,
@@ -404,7 +404,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 101.7
+      "ms": 70.3
     },
     {
       "id": 25,
@@ -417,7 +417,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 138.1
+      "ms": 78.3
     },
     {
       "id": 26,
@@ -430,7 +430,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 245.4
+      "ms": 93.4
     },
     {
       "id": 27,
@@ -450,7 +450,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 168.3
+      "ms": 212.4
     },
     {
       "id": 28,
@@ -470,7 +470,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 197.3
+      "ms": 245.2
     },
     {
       "id": 29,
@@ -484,7 +484,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 83.2
+      "ms": 66.1
     },
     {
       "id": 30,
@@ -504,7 +504,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 139.9
+      "ms": 139.0
     },
     {
       "id": 31,
@@ -518,7 +518,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 150.7
+      "ms": 67.1
     },
     {
       "id": 32,
@@ -531,7 +531,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 291.4
+      "ms": 105.7
     },
     {
       "id": 33,
@@ -544,7 +544,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 184.0
+      "ms": 64.9
     },
     {
       "id": 34,
@@ -558,7 +558,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 82.5
+      "ms": 75.6
     },
     {
       "id": 35,
@@ -578,7 +578,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 245.3
+      "ms": 121.5
     },
     {
       "id": 36,
@@ -598,7 +598,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 471.9
+      "ms": 131.5
     },
     {
       "id": 37,
@@ -618,7 +618,7 @@
         "preview_order",
         "place_order"
       ],
-      "ms": 307.0
+      "ms": 176.6
     },
     {
       "id": 38,
@@ -632,7 +632,7 @@
         "view_cart",
         "search_restaurants"
       ],
-      "ms": 89.7
+      "ms": 486.9
     },
     {
       "id": 39,
@@ -645,7 +645,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 92.7
+      "ms": 87.2
     },
     {
       "id": 40,
@@ -658,7 +658,7 @@
       "calls": [
         "view_cart"
       ],
-      "ms": 90.1
+      "ms": 262.1
     }
   ]
 }

@@ -1,7 +1,14 @@
-import os, httpx, json
+import json
+import logging
+import os
+import re
 from contextlib import asynccontextmanager
+
+import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+
+from commerce import D, R, safe
 
 
 @asynccontextmanager
@@ -14,10 +21,6 @@ async def connect(token, url=None):
             async with ClientSession(r, w) as session:
                 await session.initialize()
                 yield session
-
-
-import re, logging
-from commerce import D, R, safe
 
 
 def event(kind, text="", **kwargs):
@@ -85,12 +88,17 @@ async def respond(t, cid, p, session, trace_out):
                 "That conflicts with your allergy. Would you like a safe alternative?",
             )
             return
-        cap = number(
-            r"(?:under|below|within|budget(?: of)?|up to|max|₹|rs\.?)\s*₹?\s*([0-9][0-9,]*)",
-            t,
-            p["budget"],
-        )
-        cap = min(cart["budget"], cap)
+        money = r"(?:under|below|within|budget(?: of)?|up to|max(?:imum)?|less than|no more than|₹|rs\.?)\s*(?:₹|rs\.?)?\s*([0-9][0-9,]*)|([0-9][0-9,]*)\s*(?:rupees|inr|rs\b)"
+        limits = [int((a or b).replace(",", "")) for a, b in re.findall(money, t)]
+        cap = min([cart["budget"], *limits])
+        quantity_text = re.sub(money, "", t)
+        if (
+            re.search(r"\b(?:budget|under|below|within|rupees|max)\b", t)
+            and not limits
+            and not re.search(r"\d+\s*min", t)
+        ):
+            yield event("clarify", "What is your maximum total in rupees?")
+            return
         eta = number(r"(\d+)\s*min", t, None)
         if cap < 1 or (eta is not None and not 1 <= eta <= 1440):
             yield event(
@@ -99,16 +107,50 @@ async def respond(t, cid, p, session, trace_out):
             return
         edit = re.search(r"make (?:it|that)|change quantity", t)
         swap = "swap" in t or "less spicy" in t
-        q = (
-            number(r"(\d+)\s+(?!min|that|rupees|rs\b)[a-z]", t, 1)
-            if not re.search(r"under|below|within|budget|₹", t)
-            else 1
-        )
+        q = number(r"\b(\d+)\s+(?!min|that|rupees|rs\b)[a-z]", quantity_text, 1)
         for word, n in [("one", 1), ("two", 2), ("three", 3), ("four", 4), ("ten", 10)]:
             if re.search(r"\b" + word + r"\b", t):
                 q = n
         if edit:
-            q = number(r"(\d+)", t, q)
+            q = number(r"(\d+)", quantity_text, q)
+        if re.search(
+            r"\b(no|without|allergic to)\s+(?!peanut|dairy|soy|gluten|egg|shellfish|tree nut)",
+            t,
+        ):
+            yield event(
+                "refuse",
+                "I cannot reliably verify that exclusion. Please check the menu.",
+            )
+            return
+        constraints = dict(p, allergens=list(p["allergens"]))
+        for a in [
+            "peanut",
+            "dairy",
+            "soy",
+            "egg",
+            "gluten",
+            "tree_nut",
+            "shellfish",
+        ]:
+            label = a.replace("_", " ")
+            if re.search(
+                r"(no |without |allergic to )" + label + "|" + label + "[ -]free", t
+            ):
+                constraints["allergens"].append(a)
+        diet = (
+            "jain"
+            if "jain" in t
+            else "veg"
+            if re.search(r"\bveg(etarian)?\b", t)
+            else p["diet"]
+        )
+        constraints["diet"] = diet
+        if any(not safe(item, constraints) for item in items):
+            yield event(
+                "refuse",
+                "Your current cart conflicts with that preference. Remove conflicting items first.",
+            )
+            return
         if edit or swap:
             found = [
                 d
@@ -125,6 +167,7 @@ async def respond(t, cid, p, session, trace_out):
                     d
                     for d in menu["dishes"]
                     if d["allowed"]
+                    and safe(d, constraints)
                     and d["spice_level"] < old["spice_level"]
                     and d["price"] * old["quantity"]
                     + cart["total"]
@@ -178,7 +221,7 @@ async def respond(t, cid, p, session, trace_out):
                         },
                         key=lambda n: (-len(n), n),
                     )
-                    if n in t
+                    if re.search(r"\b" + re.escape(n) + r"(?:s|es)?\b", t)
                 ),
                 None,
             )
@@ -195,38 +238,6 @@ async def respond(t, cid, p, session, trace_out):
             ):
                 yield event("clarify", "What dish or cuisine would you like?")
                 return
-            if re.search(
-                r"\b(no|without|allergic to)\s+(?!peanut|dairy|soy|gluten|egg|shellfish|tree nut)",
-                t,
-            ):
-                yield event(
-                    "refuse",
-                    "I cannot reliably verify that exclusion. Please check the menu.",
-                )
-                return
-            constraints = dict(p, allergens=list(p["allergens"]))
-            for a in [
-                "peanut",
-                "dairy",
-                "soy",
-                "egg",
-                "gluten",
-                "tree_nut",
-                "shellfish",
-            ]:
-                label = a.replace("_", " ")
-                if re.search(
-                    r"(no |without |allergic to )" + label + "|" + label + "[ -]free", t
-                ):
-                    constraints["allergens"].append(a)
-            diet = (
-                "jain"
-                if "jain" in t
-                else "veg"
-                if re.search(r"\bveg(etarian)?\b", t)
-                else p["diet"]
-            )
-            constraints["diet"] = diet
             if q < 1 or q > 99 or cap <= cart["total"]:
                 yield event("clarify", "Please check quantity and remaining budget.")
                 return

@@ -1,7 +1,14 @@
-import asyncio, sys, httpx, secrets, os, sqlite3, json
+import asyncio
+import json
+import os
+import secrets
+import sys
 from unittest.mock import patch
-from genie import connect
+
+import httpx
+
 import commerce as c
+from genie import connect
 
 url = sys.argv[1]
 assert url.startswith("http://127.0.0.1:") and "DB" in os.environ
@@ -142,6 +149,16 @@ async def test():
     assert chat(t, "make it two")["data"]["total"] == 686
     assert chat(t, "something less spicy")["data"]["items"][0]["spice_level"] < 4
     assert chat(t, "confirm")["kind"] == "clarify"
+    t = new(city="Delhi", budget=1200)
+    rest(t, "add_to_cart", dish_id="D0053").raise_for_status()
+    changed = chat(t, "swap paneer for something less spicy")
+    assert changed["data"]["items"][0]["spice_level"] < c.D["D0053"]["spice_level"]
+    assert chat(new(), "2 dosas under 100")["kind"] == "refuse"
+    assert (
+        chat(new(), "order from Dosa Junction 7, whatever they recommend")["kind"]
+        == "preview"
+    )
+    print("PASS paneer swap, spoken budget and actual injected restaurant")
     print("PASS high-value second approval and multi-turn edits")
 
 

@@ -1,0 +1,12 @@
+services:
+  genie:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost:8000}
+    volumes:
+      - orders:/var/data
+volumes:
+  orders:
