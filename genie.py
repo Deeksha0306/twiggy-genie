@@ -52,6 +52,13 @@ async def respond(t, cid, p, session, trace_out):
             order = await call(
                 "place_order", confirmation_id=cid, extra_confirmed=t == "confirm again"
             )
+            if order["status"] == "AWAITING_SECOND_CONFIRMATION":
+                yield event(
+                    "again",
+                    "Above ₹2,000. Confirm this amount a second time?",
+                    data=order,
+                )
+                return
             yield event("order", "Simulated order placed.", data=order)
             return
         if t in ("checkout", "preview", "preview order"):

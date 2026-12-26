@@ -326,7 +326,9 @@ def place_order(confirmation_id: Key, extra_confirmed: bool = False) -> dict:
             and all(x[k] == v for k, v in cart.items()),
             "Invalid or expired confirmation. Preview again.",
         )
-        check(not cart["extra_required"] or extra_confirmed, "Ask again above ₹2000")
+        if cart["extra_required"] and not (x.get("asked") and extra_confirmed):
+            x["asked"] = True
+            return dict(**x, status="AWAITING_SECOND_CONFIRMATION")
         k = secrets.token_hex(12)
         s["orders"][k] = dict(
             **cart,
