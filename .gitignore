@@ -1,0 +1,8 @@
+.env*
+!.env.example
+*.db*
+.venv/
+__pycache__/
+data/
+*.log
+.ruff_cache/
