@@ -1,0 +1,3 @@
+Twiggy Genie lets MCP assistants and a web concierge search menus, edit a cart and simulate food orders after approval.
+FastAPI, the Python MCP SDK and SQLite share diet, allergy, budget and single-use checkout checks.
+Next I’d improve free-form requests and suggest verified alternatives when a local menu has no match.
