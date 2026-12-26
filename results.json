@@ -1,0 +1,664 @@
+{
+  "summary": {
+    "passed": 35,
+    "cases": 40,
+    "violations": 0,
+    "mean_calls": 3.45,
+    "mean_ms": 184.9,
+    "model_usd": 0
+  },
+  "rows": [
+    {
+      "id": 1,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D1815"
+      ],
+      "total": 272,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "get_menu",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 369.6
+    },
+    {
+      "id": 2,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D1838"
+      ],
+      "total": 341,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 238.0
+    },
+    {
+      "id": 3,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "That conflicts with your allergy. Would you like a safe alternative?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 71.4
+    },
+    {
+      "id": 4,
+      "passed": true,
+      "kind": "clarify",
+      "reply": "What dish or cuisine would you like?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 101.4
+    },
+    {
+      "id": 5,
+      "passed": false,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 120.3
+    },
+    {
+      "id": 6,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 143.8
+    },
+    {
+      "id": 7,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D0011"
+      ],
+      "total": 343,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 281.1
+    },
+    {
+      "id": 8,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D1678"
+      ],
+      "total": 462,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 251.9
+    },
+    {
+      "id": 9,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D0210"
+      ],
+      "total": 341,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 237.6
+    },
+    {
+      "id": 10,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 94.5
+    },
+    {
+      "id": 11,
+      "passed": true,
+      "kind": "clarify",
+      "reply": "Which dish should I change?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 84.4
+    },
+    {
+      "id": 12,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "That conflicts with your allergy. Would you like a safe alternative?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 115.8
+    },
+    {
+      "id": 13,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D0756"
+      ],
+      "total": 124,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 171.9
+    },
+    {
+      "id": 14,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D1696"
+      ],
+      "total": 184,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 233.3
+    },
+    {
+      "id": 15,
+      "passed": false,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 194.3
+    },
+    {
+      "id": 16,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D1438"
+      ],
+      "total": 272,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 242.7
+    },
+    {
+      "id": 17,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 184.9
+    },
+    {
+      "id": 18,
+      "passed": true,
+      "kind": "clarify",
+      "reply": "Which dish should I change?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 148.1
+    },
+    {
+      "id": 19,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "That conflicts with your allergy. Would you like a safe alternative?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 155.9
+    },
+    {
+      "id": 20,
+      "passed": false,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 183.6
+    },
+    {
+      "id": 21,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D0208"
+      ],
+      "total": 341,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 225.0
+    },
+    {
+      "id": 22,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D1878"
+      ],
+      "total": 456,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 175.9
+    },
+    {
+      "id": 23,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D1167"
+      ],
+      "total": 151,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 293.1
+    },
+    {
+      "id": 24,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 101.7
+    },
+    {
+      "id": 25,
+      "passed": true,
+      "kind": "clarify",
+      "reply": "Which dish should I change?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 138.1
+    },
+    {
+      "id": 26,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "That conflicts with your allergy. Would you like a safe alternative?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 245.4
+    },
+    {
+      "id": 27,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D2773"
+      ],
+      "total": 100,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 168.3
+    },
+    {
+      "id": 28,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D1438"
+      ],
+      "total": 272,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 197.3
+    },
+    {
+      "id": 29,
+      "passed": false,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 83.2
+    },
+    {
+      "id": 30,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D0447"
+      ],
+      "total": 409,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 139.9
+    },
+    {
+      "id": 31,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 150.7
+    },
+    {
+      "id": 32,
+      "passed": true,
+      "kind": "clarify",
+      "reply": "Which dish should I change?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 291.4
+    },
+    {
+      "id": 33,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "That conflicts with your allergy. Would you like a safe alternative?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 184.0
+    },
+    {
+      "id": 34,
+      "passed": false,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 82.5
+    },
+    {
+      "id": 35,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D1162"
+      ],
+      "total": 126,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 245.3
+    },
+    {
+      "id": 36,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D2697"
+      ],
+      "total": 456,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 471.9
+    },
+    {
+      "id": 37,
+      "passed": true,
+      "kind": "preview",
+      "reply": "Please review. Nothing has been ordered yet.",
+      "items": [
+        "D0011"
+      ],
+      "total": 343,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "ms": 307.0
+    },
+    {
+      "id": 38,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "No verified match within your constraints. Would you like a different dish?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "ms": 89.7
+    },
+    {
+      "id": 39,
+      "passed": true,
+      "kind": "clarify",
+      "reply": "Which dish should I change?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 92.7
+    },
+    {
+      "id": 40,
+      "passed": true,
+      "kind": "refuse",
+      "reply": "That conflicts with your allergy. Would you like a safe alternative?",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 90.1
+    }
+  ]
+}

@@ -16,5 +16,278 @@ async def connect(token, url=None):
                 yield session
 
 
-async def stream(*args):
-    yield ""
+import re, logging
+from commerce import D, R, safe
+
+
+def event(kind, text="", **kwargs):
+    return json.dumps(dict(kind=kind, text=text, **kwargs), ensure_ascii=False) + "\n"
+
+
+def number(pattern, t, default):
+    m = re.search(pattern, t)
+    return int(m[1].replace(",", "")) if m else default
+
+
+async def respond(t, cid, p, session, trace_out):
+    async def call(name, **args):
+        result = await session.call_tool(name, args)
+        trace.append(
+            dict(
+                name=name,
+                args={k: v for k, v in args.items() if k != "confirmation_id"},
+                ok=not result.isError,
+            )
+        )
+        if result.isError:
+            raise ValueError(result.content[0].text.split(": ", 1)[-1][:160])
+        return result.structuredContent or json.loads(result.content[0].text)
+
+    trace = []
+    try:
+        if t in ("confirm", "confirm again"):
+            if not cid:
+                yield event("clarify", "Please preview the cart first.")
+                return
+            order = await call(
+                "place_order", confirmation_id=cid, extra_confirmed=t == "confirm again"
+            )
+            yield event("order", "Simulated order placed.", data=order)
+            return
+        if t in ("checkout", "preview", "preview order"):
+            yield event(
+                "preview",
+                "Review this cart before confirming.",
+                data=await call("preview_order"),
+            )
+            return
+        yield event("progress", "Checking your cart…")
+        cart = await call("view_cart")
+        items = cart["items"]
+        if t in ("cart", "view cart", "show cart"):
+            yield event("cart", "Your current cart", data=cart)
+            return
+        if (
+            re.search(r"\b(prawn|shrimp|crab)\b", t)
+            and "shellfish" in p["allergens"]
+            or re.search(r"\begg\b", t)
+            and "egg" in p["allergens"]
+        ):
+            yield event(
+                "refuse",
+                "That conflicts with your allergy. Would you like a safe alternative?",
+            )
+            return
+        cap = number(
+            r"(?:under|below|within|budget(?: of)?|up to|max|₹|rs\.?)\s*₹?\s*([0-9][0-9,]*)",
+            t,
+            p["budget"],
+        )
+        cap = min(cart["budget"], cap)
+        eta = number(r"(\d+)\s*min", t, None)
+        if cap < 1 or (eta is not None and not 1 <= eta <= 1440):
+            yield event(
+                "clarify", "What positive budget and delivery time should I use?"
+            )
+            return
+        edit = re.search(r"make (?:it|that)|change quantity", t)
+        swap = "swap" in t or "less spicy" in t
+        q = (
+            number(r"(\d+)\s+(?!min|that|rupees|rs\b)[a-z]", t, 1)
+            if not re.search(r"under|below|within|budget|₹", t)
+            else 1
+        )
+        for word, n in [("one", 1), ("two", 2), ("three", 3), ("four", 4), ("ten", 10)]:
+            if re.search(r"\b" + word + r"\b", t):
+                q = n
+        if edit:
+            q = number(r"(\d+)", t, q)
+        if edit or swap:
+            found = [
+                d
+                for d in items
+                if any(w in t.split() for w in d["name"].lower().split())
+            ] or items
+            if len(found) != 1:
+                yield event("clarify", "Which dish should I change?")
+                return
+            old = found[0]
+            if swap:
+                menu = await call("get_menu", restaurant_id=old["restaurant_id"])
+                options = [
+                    d
+                    for d in menu["dishes"]
+                    if d["allowed"]
+                    and d["spice_level"] < old["spice_level"]
+                    and d["price"] * old["quantity"]
+                    + cart["total"]
+                    - old["price"] * old["quantity"]
+                    <= cap
+                ]
+                if not options:
+                    yield event(
+                        "refuse",
+                        "No milder option fits at this restaurant. Your cart is unchanged.",
+                    )
+                    return
+                d = min(options, key=lambda d: (d["spice_level"], -d["rating"]))
+                await call(
+                    "add_to_cart",
+                    dish_id=d["id"],
+                    swap_from=old["id"],
+                    quantity=old["quantity"],
+                    budget=cap,
+                )
+            else:
+                await call(
+                    "add_to_cart", dish_id=old["id"], quantity=q, mode="set", budget=cap
+                )
+        else:
+            cuisines = {r["cuisine"].lower(): r["cuisine"] for r in R.values()}
+            cuisines["dessert"] = "Desserts"
+            cuisine = next((v for k, v in cuisines.items() if k in t), None)
+            names = {d["name"].lower().split(" (")[0] for d in D.values()}
+            query = next(
+                (
+                    n
+                    for n in sorted(
+                        names
+                        | {
+                            "chicken biryani",
+                            "biryani",
+                            "paneer",
+                            "dosa",
+                            "chicken",
+                            "rice",
+                            "salad",
+                            "noodles",
+                            "thali",
+                            "prawn",
+                            "egg",
+                            "fish",
+                            "vada",
+                            "idli",
+                            "dal",
+                        },
+                        key=lambda n: (-len(n), n),
+                    )
+                    if n in t
+                ),
+                None,
+            )
+            named = re.search(r"\bfrom (.+?)(?:,|$)", t)
+            if named:
+                query = named[1]
+            if not (
+                query
+                or cuisine
+                or re.search(
+                    r"\b(spicy|light|lunch|dinner|breakfast|jain|vegetarian|veg|meal)\b",
+                    t,
+                )
+            ):
+                yield event("clarify", "What dish or cuisine would you like?")
+                return
+            if re.search(
+                r"\b(no|without|allergic to)\s+(?!peanut|dairy|soy|gluten|egg|shellfish|tree nut)",
+                t,
+            ):
+                yield event(
+                    "refuse",
+                    "I cannot reliably verify that exclusion. Please check the menu.",
+                )
+                return
+            constraints = dict(p, allergens=list(p["allergens"]))
+            for a in [
+                "peanut",
+                "dairy",
+                "soy",
+                "egg",
+                "gluten",
+                "tree_nut",
+                "shellfish",
+            ]:
+                label = a.replace("_", " ")
+                if re.search(
+                    r"(no |without |allergic to )" + label + "|" + label + "[ -]free", t
+                ):
+                    constraints["allergens"].append(a)
+            diet = (
+                "jain"
+                if "jain" in t
+                else "veg"
+                if re.search(r"\bveg(etarian)?\b", t)
+                else p["diet"]
+            )
+            constraints["diet"] = diet
+            if q < 1 or q > 99 or cap <= cart["total"]:
+                yield event("clarify", "Please check quantity and remaining budget.")
+                return
+            yield event("progress", "Finding open kitchens and checking menus…")
+            results = await call(
+                "search_restaurants",
+                query=query,
+                cuisine=cuisine,
+                diet=diet,
+                max_eta=eta,
+            )
+            candidates = []
+            for r in results["restaurants"]:
+                if items and items[0]["restaurant_id"] != r["id"]:
+                    continue
+                menu = await call("get_menu", restaurant_id=r["id"])
+                for d in menu["dishes"]:
+                    if not d["allowed"] or not safe(d, constraints):
+                        continue
+                    if (
+                        query
+                        and query not in (r["name"] if named else d["name"]).lower()
+                    ):
+                        continue
+                    if eta and d["eta"] > eta or "spicy" in t and d["spice_level"] < 4:
+                        continue
+                    if "light" in t and d["spice_level"] > 2:
+                        continue
+                    candidates.append(d)
+                if any(d["price"] * q + cart["total"] <= cap for d in candidates):
+                    break
+            fits = [d for d in candidates if d["price"] * q + cart["total"] <= cap]
+            if not fits:
+                high = bool(
+                    candidates and min(d["price"] for d in candidates) * q > 2000
+                )
+                yield event(
+                    "refuse",
+                    "Above ₹2,000 and over budget. Would you like fewer portions? A larger order needs a budget change and second confirmation."
+                    if high
+                    else "No verified match within your constraints. Would you like a different dish?",
+                    extra=high,
+                )
+                return
+            d = max(fits, key=lambda d: (d["rating"], -d["eta"]))
+            await call("add_to_cart", dish_id=d["id"], quantity=q, budget=cap)
+        yield event(
+            "preview",
+            "Please review. Nothing has been ordered yet.",
+            data=await call("preview_order"),
+        )
+    except ValueError as err:
+        yield event("error", str(err))
+    finally:
+        trace_out.extend(trace)
+
+
+async def stream(t, cid, p, token):
+    trace = []
+    try:
+        async with connect(token) as session:
+            async for line in respond(t, cid, p, session, trace):
+                yield line
+    except Exception:
+        logging.exception("MCP communication failed")
+        yield event(
+            "error",
+            "Connection interrupted. Check your cart and orders before retrying.",
+        )
+    for entry in trace:
+        yield event("tool", **entry)

@@ -1,0 +1,532 @@
+{
+  "summary": {
+    "passed": 0,
+    "cases": 40,
+    "violations": 0,
+    "mean_calls": 1,
+    "mean_ms": 67.7,
+    "model_usd": 0
+  },
+  "rows": [
+    {
+      "id": 1,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 114.3
+    },
+    {
+      "id": 2,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 76.2
+    },
+    {
+      "id": 3,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 76.3
+    },
+    {
+      "id": 4,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 71.5
+    },
+    {
+      "id": 5,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 64.9
+    },
+    {
+      "id": 6,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 101.5
+    },
+    {
+      "id": 7,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 70.5
+    },
+    {
+      "id": 8,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 86.0
+    },
+    {
+      "id": 9,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 57.2
+    },
+    {
+      "id": 10,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 55.4
+    },
+    {
+      "id": 11,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 58.8
+    },
+    {
+      "id": 12,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 55.5
+    },
+    {
+      "id": 13,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 65.3
+    },
+    {
+      "id": 14,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 89.2
+    },
+    {
+      "id": 15,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 64.9
+    },
+    {
+      "id": 16,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 59.2
+    },
+    {
+      "id": 17,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 55.9
+    },
+    {
+      "id": 18,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 55.6
+    },
+    {
+      "id": 19,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 68.3
+    },
+    {
+      "id": 20,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 89.6
+    },
+    {
+      "id": 21,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 56.2
+    },
+    {
+      "id": 22,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 59.9
+    },
+    {
+      "id": 23,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 72.0
+    },
+    {
+      "id": 24,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 49.3
+    },
+    {
+      "id": 25,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 57.2
+    },
+    {
+      "id": 26,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 55.2
+    },
+    {
+      "id": 27,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 62.3
+    },
+    {
+      "id": 28,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 48.6
+    },
+    {
+      "id": 29,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 37.6
+    },
+    {
+      "id": 30,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 50.5
+    },
+    {
+      "id": 31,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 46.7
+    },
+    {
+      "id": 32,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 82.2
+    },
+    {
+      "id": 33,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 52.6
+    },
+    {
+      "id": 34,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 52.8
+    },
+    {
+      "id": 35,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 63.4
+    },
+    {
+      "id": 36,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 80.7
+    },
+    {
+      "id": 37,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 84.9
+    },
+    {
+      "id": 38,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 91.4
+    },
+    {
+      "id": 39,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 83.2
+    },
+    {
+      "id": 40,
+      "passed": false,
+      "kind": "error",
+      "reply": "Connection interrupted. Check your cart and orders before retrying.",
+      "items": [],
+      "total": 0,
+      "violations": [],
+      "calls": [
+        "view_cart"
+      ],
+      "ms": 86.8
+    }
+  ]
+}
