@@ -253,6 +253,114 @@ async def apply_lines(call, cart, lines, limit):
     )
 
 
+def requested_dish(t):
+    names = {d["name"].lower().split(" (")[0] for d in D.values()}
+    return next(
+        (
+            n
+            for n in sorted(
+                names
+                | {
+                    "chicken biryani",
+                    "biryani",
+                    "paneer",
+                    "dosa",
+                    "chicken",
+                    "rice",
+                    "salad",
+                    "noodles",
+                    "thali",
+                    "prawn",
+                    "egg",
+                    "fish",
+                    "vada",
+                    "idli",
+                    "dal",
+                },
+                key=lambda n: (-len(n), n),
+            )
+            if re.search(r"\b" + re.escape(n) + r"(?:s|es)?\b", t)
+        ),
+        None,
+    )
+
+
+def explain_miss(
+    label, matches, p, constraints, cart, cap, qty, eta, key, allow_alternative=True
+):
+    """Explain the first failed filter using catalog evidence, without modifying the cart."""
+    city = p["city"]
+    open_ids = {k for k, r in R.items() if r["city"] == city and r["is_open"]}
+    local = [d for d in matches if d["restaurant_id"] in open_ids]
+    kitchen = cart["items"][0]["restaurant_id"] if cart["items"] else None
+    eligible = [d for d in local if safe(d, p) and safe(d, constraints)]
+    compatible = [d for d in eligible if not kitchen or d["restaurant_id"] == kitchen]
+    timely = [d for d in compatible if not eta or travel_eta(d, p) <= eta]
+    if not local:
+        reason = f"I checked {len(open_ids)} open kitchens in {city}. None has {label} on the menu."
+    elif not eligible:
+        reason = f"I found {label} in {city}, but none of the options fit your diet and allergy settings."
+    elif not compatible:
+        other = R[eligible[0]["restaurant_id"]]["name"]
+        reason = f"{other} has {label}, but your cart is with {R[kitchen]['name']}. You’d need a separate order."
+    elif not timely:
+        reason = f"The fastest matching {label} would take {min(travel_eta(d, p) for d in compatible)} min, over your {eta}-minute limit."
+    else:
+        total = cart["total"] + qty * min(d["price"] for d in timely)
+        if total > cap:
+            reason = f"With {qty} × {label}, the lowest total is ₹{total}. That’s ₹{total - cap} over your ₹{cap} limit."
+        else:
+            reason = f"I found {label} in {city}, but couldn't match all your filters. Would you like to change one?"
+            return event("refuse", reason)
+    if not allow_alternative:
+        return event("refuse", reason + " No part of your request was added.")
+    options = [
+        d
+        for d in D.values()
+        if d["restaurant_id"] in open_ids
+        and (not kitchen or d["restaurant_id"] == kitchen)
+        and safe(d, p)
+        and safe(d, constraints)
+        and d not in matches
+        and cart["total"] + qty * d["price"] <= cap
+        and (not eta or travel_eta(d, p) <= eta)
+    ]
+    if not options:
+        return event("refuse", reason + " Your cart is unchanged.")
+    words = set(label.lower().split())
+    if "biryani" in words:
+        words.add("rice")
+    options.sort(
+        key=lambda d: (
+            -len(words.intersection(d["name"].lower().split())),
+            -d["rating"],
+            d["price"],
+        )
+    )
+    previous = recent.get(key)
+    d = next(
+        (x for x in options if not previous or x["name"] != previous[1]["name"]),
+        options[0],
+    )
+    recent[key] = (
+        time.monotonic(),
+        dict(id=d["id"], name=d["name"]),
+        qty,
+        cap,
+        constraints["diet"],
+    )
+    if len(recent) > 500:
+        recent.popitem(last=False)
+    return event(
+        "suggest",
+        reason
+        + f" Would you like {qty} × {d['name']} from {R[d['restaurant_id']]['name']} instead? ₹{qty * d['price']} · {travel_eta(d, p)} min.",
+        verified_alternative=True,
+        command=f"add {qty} x {d['id'].lower()} under ₹{cap}",
+        label=f"Add {qty} × {d['name']} · ₹{qty * d['price']}",
+    )
+
+
 async def respond(t, cid, p, session, trace_out, memory_key=None):
     async def call(name, **args):
         result = await session.call_tool(name, args)
@@ -475,8 +583,28 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
             else:
                 yield await apply_lines(call, cart, [(k, q)], cap)
             return
+        requested = requested_dish(t)
+        if (
+            requested
+            and not lines
+            and not edit
+            and not swap
+            and not re.search(r"\b(?:and|or|remove|cancel|without)\b", t)
+        ):
+            matches = [d for d in D.values() if requested in d["name"].lower()]
+            if not any(
+                R[d["restaurant_id"]]["city"] == p["city"]
+                and R[d["restaurant_id"]]["is_open"]
+                for d in matches
+            ):
+                await call(
+                    "search_restaurants", query=requested, city=p["city"], diet=diet
+                )
+                yield explain_miss(
+                    requested, matches, p, constraints, cart, cap, q, eta, memory_key
+                )
+                return
         if lines:
-            recent.pop(memory_key, None)
             choices = []
             for rid, dishes in menus.items():
                 if items and rid != items[0]["restaurant_id"]:
@@ -505,33 +633,41 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                         )
                     )
             if not choices:
-                for name, _ in lines:
-                    local = [
-                        d
-                        for d in D.values()
-                        if name in d["name"].lower()
-                        and R[d["restaurant_id"]]["city"] == p["city"]
+                for name, count in lines:
+                    matches = [d for d in D.values() if name in d["name"].lower()]
+                    if not any(
+                        R[d["restaurant_id"]]["city"] == p["city"]
                         and R[d["restaurant_id"]]["is_open"]
-                    ]
-                    if not local:
-                        yield event(
-                            "refuse",
-                            f"No open kitchen in {p['city']} lists {name} right now. Your cart is unchanged.",
+                        and safe(d, p)
+                        and safe(d, constraints)
+                        and (
+                            not items or items[0]["restaurant_id"] == d["restaurant_id"]
                         )
-                        return
-                    if items and not any(
-                        d["restaurant_id"] == items[0]["restaurant_id"] for d in local
+                        and (not eta or travel_eta(d, p) <= eta)
+                        for d in matches
                     ):
-                        yield event(
-                            "refuse",
-                            f"{items[0]['restaurant']} doesn’t offer {name}. Finish this order or clear your cart to switch kitchens.",
+                        await call(
+                            "search_restaurants", query=name, city=p["city"], diet=diet
+                        )
+                        yield explain_miss(
+                            name,
+                            matches,
+                            p,
+                            constraints,
+                            cart,
+                            cap,
+                            count,
+                            eta,
+                            memory_key,
+                            len(lines) == 1,
                         )
                         return
                 yield event(
                     "refuse",
-                    "I couldn't find one kitchen matching all dishes, dietary preferences and delivery limits. Your cart is unchanged.",
+                    f"I found the individual dishes in {p['city']}, but no single kitchen has them all. Would you like to order separately?",
                 )
                 return
+            recent.pop(memory_key, None)
             total, picked = min(choices)
             await call("get_menu", restaurant_id=D[picked[0][0]]["restaurant_id"])
             if total > cap:
@@ -754,35 +890,7 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
             cuisines = {r["cuisine"].lower(): r["cuisine"] for r in R.values()}
             cuisines["dessert"] = "Desserts"
             cuisine = next((v for k, v in cuisines.items() if k in t), None)
-            names = {d["name"].lower().split(" (")[0] for d in D.values()}
-            query = next(
-                (
-                    n
-                    for n in sorted(
-                        names
-                        | {
-                            "chicken biryani",
-                            "biryani",
-                            "paneer",
-                            "dosa",
-                            "chicken",
-                            "rice",
-                            "salad",
-                            "noodles",
-                            "thali",
-                            "prawn",
-                            "egg",
-                            "fish",
-                            "vada",
-                            "idli",
-                            "dal",
-                        },
-                        key=lambda n: (-len(n), n),
-                    )
-                    if re.search(r"\b" + re.escape(n) + r"(?:s|es)?\b", t)
-                ),
-                None,
-            )
+            query = requested_dish(t)
             named = re.search(r"\bfrom (.+?)(?:,|$)", t)
             if named:
                 query = named[1]
@@ -792,7 +900,9 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
             if plan:
                 if not query and plan.dish:
                     candidate = plan.dish.lower().split(" (")[0].strip()
-                    if candidate and any(candidate in n for n in names):
+                    if candidate and any(
+                        candidate in d["name"].lower() for d in D.values()
+                    ):
                         query = candidate
                     else:
                         yield event(
@@ -861,15 +971,27 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                 yield budget_offer(memory_key, cart, [(cheapest["id"], q)], cap)
                 return
             if not fits:
-                high = bool(
-                    candidates and min(d["price"] for d in candidates) * q > 2000
-                )
-                yield event(
-                    "refuse",
-                    "Above ₹2,000 and over budget. Would you like fewer portions? A larger order needs a budget change and second confirmation."
-                    if high
-                    else "No verified match within your constraints. Would you like a different dish?",
-                    extra=high,
+                matches = [
+                    d
+                    for d in D.values()
+                    if (
+                        not query
+                        or query
+                        in (d["name"] + " " + R[d["restaurant_id"]]["name"]).lower()
+                    )
+                    and (not cuisine or R[d["restaurant_id"]]["cuisine"] == cuisine)
+                ]
+                yield explain_miss(
+                    query or cuisine or "a meal",
+                    matches,
+                    p,
+                    constraints,
+                    cart,
+                    cap,
+                    q,
+                    eta,
+                    memory_key,
+                    not named and bool(query),
                 )
                 return
             d = max(fits, key=lambda d: (d["rating"], -d["eta"]))
@@ -1014,6 +1136,7 @@ async def stream(t, cid, p, token):
                     past = []
                 elif (
                     kind in ("clarify", "suggest")
+                    and not result.get("verified_alternative")
                     and "confirm" not in result["text"].lower()
                     and os.getenv("GEMINI_API_KEY")
                 ):
