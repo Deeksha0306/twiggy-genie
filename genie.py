@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import logging
@@ -180,7 +181,7 @@ proposals = OrderedDict()
 
 def budget_offer(key, cart, lines, cap):
     total = cart["total"] + sum(D[k]["price"] * n for k, n in lines)
-    proposals[key] = (time.monotonic(), cart, lines, total)
+    proposals[key] = (time.monotonic(), cart, lines, total, cap)
     if len(proposals) > 500:
         proposals.popitem(last=False)
     names = " + ".join(f"{n} × {D[k]['name']}" for k, n in lines)
@@ -194,8 +195,13 @@ def budget_offer(key, cart, lines, cap):
 
 def parse_lines(text):
     parts = re.split(r"\s+(?:and|aur|plus)\s+|\s*[&+,]\s*", text.strip(" .!"))
-    if len(parts) < 2:
-        return None
+    if len(parts) == 1:
+        if not re.match(
+            r"^(?:(?:please )?(?:make|i want|add|order|get me|give me) )", text
+        ) and not re.search(r" for (?:[0-9]+|one|two|three|four|five)$", text.strip()):
+            return None
+        if re.search(r"\b(?:veg|jain|vegetarian|spicy|light)\b", text):
+            return None
     words = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
     names = {d["name"].split(" (")[0].lower() for d in D.values()}
     names.update(
@@ -215,11 +221,12 @@ def parse_lines(text):
     lines = []
     for part in parts:
         part = re.sub(
-            r"^(?:(?:please|add|i want|order|get me|give me|jain|vegetarian|veg)\s+)+",
+            r"^(?:(?:please|make|add|i want|order|get me|give me|jain|vegetarian|veg)\s+)+",
             "",
             part.strip(),
         )
         part = re.sub(r"\s+(?:together|please|to (?:my )?cart)$", "", part)
+        part = re.sub(r"^(.+) for (\d{1,2}|one|two|three|four|five)$", r"\2 \1", part)
         m = re.fullmatch(
             r"(?:(\d{1,2}|one|two|three|four|five|a|an)\s*(?:x\s*)?)?(.+)", part
         )
@@ -267,6 +274,13 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
     trace = []
     pending = proposals.pop(memory_key, None)
     try:
+        if re.fullmatch(
+            r"(?:what(?: is|'s) (?:the )?(?:day|date)(?: is it)? today|what day is it(?: today)?|today.s date)[?!.]*",
+            t,
+        ):
+            now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+            yield event("date", now.strftime("Today is %A, %d %B %Y in India."))
+            return
         if re.search(r"\b(?:coffee|cappuccino|espresso|latte)\b", t) and not any(
             "coffee" in d["name"].lower() for d in D.values()
         ):
@@ -445,7 +459,24 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
             )
             return
         lines = parse_lines(quantity_text)
+        if (
+            edit
+            and pending
+            and time.monotonic() - pending[0] <= 300
+            and cart == pending[1]
+        ):
+            if len(pending[2]) != 1:
+                yield event("clarify", "Which of the requested dishes should I change?")
+                return
+            k = pending[2][0][0]
+            cap = min(cap, pending[4])
+            if cart["total"] + q * D[k]["price"] > cap:
+                yield budget_offer(memory_key, cart, [(k, q)], cap)
+            else:
+                yield await apply_lines(call, cart, [(k, q)], cap)
+            return
         if lines:
+            recent.pop(memory_key, None)
             choices = []
             for rid, dishes in menus.items():
                 if items and rid != items[0]["restaurant_id"]:
@@ -474,9 +505,31 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                         )
                     )
             if not choices:
+                for name, _ in lines:
+                    local = [
+                        d
+                        for d in D.values()
+                        if name in d["name"].lower()
+                        and R[d["restaurant_id"]]["city"] == p["city"]
+                        and R[d["restaurant_id"]]["is_open"]
+                    ]
+                    if not local:
+                        yield event(
+                            "refuse",
+                            f"No open kitchen in {p['city']} lists {name} right now. Your cart is unchanged.",
+                        )
+                        return
+                    if items and not any(
+                        d["restaurant_id"] == items[0]["restaurant_id"] for d in local
+                    ):
+                        yield event(
+                            "refuse",
+                            f"{items[0]['restaurant']} doesn’t offer {name}. Finish this order or clear your cart to switch kitchens.",
+                        )
+                        return
                 yield event(
                     "refuse",
-                    "No single open kitchen can provide all those dishes with your preferences. Nothing added.",
+                    "I couldn't find one kitchen matching all dishes, dietary preferences and delivery limits. Your cart is unchanged.",
                 )
                 return
             total, picked = min(choices)
@@ -509,6 +562,14 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
         if previous and t in ("another", "another one", "something else"):
             diet = constraints["diet"] = previous[4]
             preference_only = True
+        if edit and previous and not swap:
+            dish = D[previous[1]["id"]]
+            cap = min(cap, previous[3])
+            if cart["total"] + dish["price"] * q > cap:
+                yield budget_offer(memory_key, cart, [(dish["id"], q)], cap)
+            else:
+                yield await apply_lines(call, cart, [(dish["id"], q)], cap)
+            return
         if previous and re.fullmatch(
             r"(?:(?:add|order) (?:it|that|that one)|yes|yes please|sure|yes, add it)(?: please)?",
             t.strip(" .!"),
@@ -527,7 +588,23 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                 "preview", "Review your updated cart.", data=await call("preview_order")
             )
             return
-        if preference_only:
+        if t.strip(" .!?") in (
+            "you say",
+            "you choose",
+            "surprise me",
+            "you decide",
+            "anything",
+        ):
+            preference_only = True
+        if (
+            edit
+            and not swap
+            and re.fullmatch(
+                r"make (it|that) (one|two|three|four|five|ten|[0-9]+)[.!]?", t
+            )
+        ):
+            plan = Plan(action="set_quantity", quantity=q)
+        elif preference_only:
             plan = Plan(action="search_restaurants")
         elif os.getenv("GEMINI_API_KEY"):
             yield event("progress", "Finding the right option for you…")
@@ -584,7 +661,7 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                     )
                     return
                 cap = min(cap, plan.budget or cap)
-                if plan.quantity:
+                if plan.quantity and action == "set_quantity" and not edit:
                     q = plan.quantity
                 if action == "set_quantity" and not plan.quantity and not edit:
                     yield event("clarify", "How many portions would you like?")
@@ -633,6 +710,15 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                 yield event("clarify", "Which dish should I change?")
                 return
             old = found[0]
+            if (
+                not swap
+                and q > old["quantity"]
+                and cart["total"] + (q - old["quantity"]) * old["price"] > cap
+            ):
+                yield budget_offer(
+                    memory_key, cart, [(old["id"], q - old["quantity"])], cap
+                )
+                return
             if swap:
                 menu = await call("get_menu", restaurant_id=old["restaurant_id"])
                 options = [
@@ -908,7 +994,8 @@ async def stream(t, cid, p, token):
                 result = json.loads(line)
                 kind = result["kind"]
                 if kind == "progress":
-                    yield line
+                    if "couldn’t reach" in result["text"]:
+                        yield line
                     continue
                 if kind in ("preview", "again", "order"):
                     recent.pop(key, None)
