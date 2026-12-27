@@ -713,6 +713,7 @@
             }
             say(x.text, x.kind === "progress" ? "trace" : "bubble");
             if (x.kind==="suggest" && x.command) {
+              clearQuote();
               const add=button($("feed"),x.label,async()=>{add.disabled=true;await send(x.command,x.label)})
               $("feed").scrollTop=$("feed").scrollHeight
             }

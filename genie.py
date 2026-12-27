@@ -411,11 +411,78 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                 data=await call("preview_order"),
             )
             return
+        # Resolve the most recent suggestion before interpreting a response to an old quote.
+        active = recent.get(memory_key)
+        if active and time.monotonic() - active[0] > 300:
+            recent.pop(memory_key, None)
+            active = None
+        compound = re.fullmatch(
+            r"(?:yes|sure|ok|okay|add it)[.,! ]+(?:and |also )?(?:add |get me )?(.+?)(?: as well| too)?[.!]*",
+            t,
+        )
+        if (
+            active
+            and compound
+            and compound[1] not in ("please", "add it", "place my order", "confirm")
+        ):
+            extra = re.sub(r"\bcusturd\b", "custard", compound[1])
+            lines = parse_lines("add " + extra)
+            if not lines:
+                yield event(
+                    "clarify",
+                    "I haven’t changed the cart. Which additional dish and quantity should I include?",
+                )
+                return
+            primary = D[active[1]["id"]]
+            rid = primary["restaurant_id"]
+            menu = (await call("get_menu", restaurant_id=rid))["dishes"]
+            current = await call("view_cart")
+            cap = min(current["budget"], active[3])
+            selected = [(primary["id"], active[2])]
+            excluded = []
+            for name, n in lines:
+                matching = [d for d in menu if name in d["name"].lower()]
+                options = [
+                    d
+                    for d in matching
+                    if d["allowed"] and safe(d, dict(p, diet=active[4]))
+                ]
+                if not options:
+                    if matching:
+                        excluded.append(
+                            f"{name.title()} doesn't fit the current preferences or budget."
+                        )
+                    else:
+                        excluded.append(
+                            f"{R[rid]['name']} doesn’t serve {name.title()}. It would need a separate order."
+                        )
+                    continue
+                selected.append((min(options, key=lambda x: x["price"])["id"], n))
+            if excluded and len(lines) > 1:
+                yield event(
+                    "refuse",
+                    " ".join(excluded)
+                    + " Nothing added. Please request the remaining dishes together.",
+                )
+                return
+            if current["total"] + sum(D[k]["price"] * n for k, n in selected) > cap:
+                yield budget_offer(memory_key, current, selected, cap)
+                return
+            result = json.loads(await apply_lines(call, current, selected, cap))
+            result["notice"] = " ".join(excluded)
+            yield json.dumps(result) + "\n"
+            return
         approval = t.strip().rstrip(".!").strip()
         if re.fullmatch(
             r"(?:(?:yes|please|yes please)[, ]+)?(?:i confirm|confirm(?: again)?|confirm (?:my |the )?order|place (?:my |the |this )?order|place it|order it|go ahead and place (?:my |the )?order)(?: please)?",
             approval,
         ):
+            if active:
+                yield event(
+                    "refuse",
+                    "There’s an unaccepted suggestion. Say “add it” to include it, or “preview” to review only your current cart.",
+                )
+                return
             if not cid and approval in ("confirm", "confirm again"):
                 yield event(
                     "clarify", "Type “preview” to review your total before confirming."
@@ -452,7 +519,11 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                 return
             yield event("order", "Simulated order placed.", data=order)
             return
-        if cid and t.strip(" .!") in ("yes", "yes please", "ok", "okay", "go ahead"):
+        if (
+            cid
+            and not active
+            and t.strip(" .!") in ("yes", "yes please", "ok", "okay", "go ahead")
+        ):
             yield event(
                 "clarify",
                 "To approve the displayed total, type “confirm” or use the Confirm button.",
@@ -707,7 +778,7 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                 yield await apply_lines(call, cart, [(dish["id"], q)], cap)
             return
         if previous and re.fullmatch(
-            r"(?:(?:add|order) (?:it|that|that one)|yes|yes please|sure|yes, add it)(?: please)?",
+            r"(?:(?:add|order) (?:it|that|that one)|yes|yes please|sure|ok|okay|go ahead|yes, add it)(?: please)?",
             t.strip(" .!"),
         ):
             selected = D[previous[1]["id"]]
@@ -1119,6 +1190,12 @@ async def stream(t, cid, p, token):
                     if "couldn’t reach" in result["text"]:
                         yield line
                     continue
+                if kind == "suggest" and cid:
+                    from commerce import state
+
+                    with state() as owner:
+                        if (owner.get("preview") or {}).get("confirmation_id") == cid:
+                            owner["preview"] = None
                 if kind in ("preview", "again", "order"):
                     recent.pop(key, None)
                     data = result["data"]
@@ -1131,8 +1208,8 @@ async def stream(t, cid, p, token):
                         "order": "Demo order placed. Track it in Your cart.",
                     }
                     result["text"] = (
-                        f"{summary} · ₹{data['total']}\n{instruction[kind]}"
-                    )
+                        result.get("notice", "") + "\n" if result.get("notice") else ""
+                    ) + (f"{summary} · ₹{data['total']}\n{instruction[kind]}")
                     past = []
                 elif (
                     kind in ("clarify", "suggest")
