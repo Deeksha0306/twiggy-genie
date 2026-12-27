@@ -13,7 +13,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from pydantic import BaseModel, ConfigDict, Field
 
-from commerce import D, R, safe
+from commerce import D, R, safe, menus, eta as travel_eta
 
 
 class Plan(BaseModel):
@@ -173,13 +173,90 @@ def number(pattern, t, default):
     return int(m[1].replace(",", "")) if m else default
 
 
+# A short-lived proposal stores exact lines and the original cart. Only an
+# explicit budget instruction from this session may accept an overage.
+proposals = OrderedDict()
+
+
+def budget_offer(key, cart, lines, cap):
+    total = cart["total"] + sum(D[k]["price"] * n for k, n in lines)
+    proposals[key] = (time.monotonic(), cart, lines, total)
+    if len(proposals) > 500:
+        proposals.popitem(last=False)
+    names = " + ".join(f"{n} × {D[k]['name']}" for k, n in lines)
+    return event(
+        "refuse",
+        f"{names} brings your total to ₹{total}, ₹{total - cap} over your ₹{cap} limit. Nothing added yet. Type “increase budget to {total}” to review this cart, or ask for fewer items."
+        + (" A second confirmation is required above ₹2,000." if total > 2000 else ""),
+        extra=total > 2000,
+    )
+
+
+def parse_lines(text):
+    parts = re.split(r"\s+(?:and|aur|plus)\s+|\s*[&+,]\s*", text.strip(" .!"))
+    if len(parts) < 2:
+        return None
+    words = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+    names = {d["name"].split(" (")[0].lower() for d in D.values()}
+    names.update(
+        [
+            "idli",
+            "upma",
+            "dosa",
+            "vada",
+            "biryani",
+            "paneer",
+            "dal",
+            "rice",
+            "noodles",
+            "salad",
+        ]
+    )
+    lines = []
+    for part in parts:
+        part = re.sub(
+            r"^(?:(?:please|add|i want|order|get me|give me|jain|vegetarian|veg)\s+)+",
+            "",
+            part.strip(),
+        )
+        part = re.sub(r"\s+(?:together|please|to (?:my )?cart)$", "", part)
+        m = re.fullmatch(
+            r"(?:(\d{1,2}|one|two|three|four|five|a|an)\s*(?:x\s*)?)?(.+)", part
+        )
+        if not m:
+            return None
+        n, name = m.groups()
+        quantity = words.get(n, int(n) if n and n.isdigit() else 1)
+        if name not in names:
+            name = name.removesuffix("s")
+        if name not in names or not quantity:
+            return None
+        lines.append((name, quantity))
+    return lines
+
+
+async def apply_lines(call, cart, lines, limit):
+    # Authenticate pending changes against the current user's exact snapshot.
+    from commerce import authorize_lines
+
+    ticket = authorize_lines(cart, lines, limit)
+    await call("add_to_cart", dish_id=lines[0][0], batch_ticket=ticket)
+    return event(
+        "preview", "Check your updated cart.", data=await call("preview_order")
+    )
+
+
 async def respond(t, cid, p, session, trace_out, memory_key=None):
     async def call(name, **args):
         result = await session.call_tool(name, args)
         trace.append(
             dict(
                 name=name,
-                args={k: v for k, v in args.items() if k != "confirmation_id"},
+                args={
+                    k: v
+                    for k, v in args.items()
+                    if k not in ("confirmation_id", "batch_ticket")
+                },
                 ok=not result.isError,
             )
         )
@@ -188,6 +265,7 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
         return result.structuredContent or json.loads(result.content[0].text)
 
     trace = []
+    pending = proposals.pop(memory_key, None)
     try:
         if re.search(r"\b(?:coffee|cappuccino|espresso|latte)\b", t) and not any(
             "coffee" in d["name"].lower() for d in D.values()
@@ -268,6 +346,27 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
         yield event("progress", "Checking your cart…")
         cart = await call("view_cart")
         items = cart["items"]
+        raise_limit = re.fullmatch(
+            r"(?:please )?(?:increase|raise|change|set|update) (?:my |the )?(?:budget|limit)(?: to)?\s*(?:₹|rs\.?)?\s*([0-9,]+)(?: rupees)?[.!]?",
+            t,
+        )
+        if raise_limit:
+            if not pending or time.monotonic() - pending[0] > 300 or pending[1] != cart:
+                yield event(
+                    "error",
+                    "No current over-budget request. Please ask for the dishes again.",
+                )
+                return
+            amount = raise_limit[1].replace(",", "")
+            if not amount or not pending[3] <= int(amount) <= 100000:
+                proposals[memory_key] = pending
+                yield event(
+                    "error",
+                    f"This cart needs at least ₹{pending[3]}. Choose a budget up to ₹100,000.",
+                )
+                return
+            yield await apply_lines(call, cart, pending[2], int(amount))
+            return
         if t in ("cart", "view cart", "show cart"):
             yield event("cart", "Your current cart", data=cart)
             return
@@ -344,6 +443,48 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                 "refuse",
                 "Your current cart conflicts with that preference. Remove conflicting items first.",
             )
+            return
+        lines = parse_lines(quantity_text)
+        if lines:
+            choices = []
+            for rid, dishes in menus.items():
+                if items and rid != items[0]["restaurant_id"]:
+                    continue
+                r = R[rid]
+                if not r["is_open"] or r["city"] != p["city"]:
+                    continue
+                picked = []
+                for name, count in lines:
+                    valid = [
+                        d
+                        for d in dishes
+                        if name in d["name"].lower()
+                        and safe(d, p)
+                        and safe(d, constraints)
+                        and (not eta or travel_eta(d, p) <= eta)
+                    ]
+                    if not valid:
+                        break
+                    picked.append((min(valid, key=lambda d: d["price"])["id"], count))
+                if len(picked) == len(lines):
+                    choices.append(
+                        (
+                            cart["total"] + sum(D[k]["price"] * n for k, n in picked),
+                            picked,
+                        )
+                    )
+            if not choices:
+                yield event(
+                    "refuse",
+                    "No single open kitchen can provide all those dishes with your preferences. Nothing added.",
+                )
+                return
+            total, picked = min(choices)
+            await call("get_menu", restaurant_id=D[picked[0][0]]["restaurant_id"])
+            if total > cap:
+                yield budget_offer(memory_key, cart, picked, cap)
+                return
+            yield await apply_lines(call, cart, picked, cap)
             return
         plan = None
         previous = recent.pop(memory_key, None)
@@ -629,6 +770,10 @@ async def respond(t, cid, p, session, trace_out, memory_key=None):
                 if any(d["price"] * q + cart["total"] <= cap for d in candidates):
                     break
             fits = [d for d in candidates if d["price"] * q + cart["total"] <= cap]
+            if not fits and candidates and not suggestion:
+                cheapest = min(candidates, key=lambda d: d["price"])
+                yield budget_offer(memory_key, cart, [(cheapest["id"], q)], cap)
+                return
             if not fits:
                 high = bool(
                     candidates and min(d["price"] for d in candidates) * q > 2000

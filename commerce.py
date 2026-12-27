@@ -53,7 +53,7 @@ class Input(BaseModel):
 
 class Profile(Input):
     diet: Diet
-    allergens: list[str] = Field(default_factory=list,max_length=20)
+    allergens: list[str] = Field(default_factory=list, max_length=20)
     city: str
     budget: Money = 500
     address: str = Field(default="City centre", min_length=1, max_length=200)
@@ -200,7 +200,7 @@ def snapshot(s):
         items.append(dict(**d, quantity=q, restaurant=r["name"], eta=eta(d, p)))
         total += q * d["price"]
     check(
-        total <= min(s["limit"], p["budget"]),
+        total <= s["limit"],
         "Over budget. Change your profile or reduce quantity.",
     )
     return dict(
@@ -272,17 +272,50 @@ def get_menu(restaurant_id: Annotated[str, Field(pattern="^R[0-9]{3}$")]) -> dic
         )
 
 
+def authorize_lines(cart, lines, limit):
+    # Internal only. Never expose a tool for minting a budget approval.
+    with state() as s:
+        check(snapshot(s) == cart, "Cart changed. Please request the dishes again.")
+        check(0 < limit <= 100000, "Invalid budget")
+        ticket = secrets.token_urlsafe(24)
+        s["batch"] = dict(
+            ticket=ticket, lines=lines, limit=limit, expires=time.time() + 30, cart=cart
+        )
+        return ticket
+
+
 def add_to_cart(
     dish_id: Dish,
     quantity: Annotated[int, Field(ge=0, le=99)] = 1,
     mode: Literal["add", "set"] = "add",
     swap_from: Dish | None = None,
     budget: Money | None = None,
+    batch_ticket: Key | None = None,
 ) -> dict:
     """Add units, set absolute quantity (0 removes), or atomically replace swap_from. Budget tightens cart cap."""
     with state() as s:
         check(dish_id in D, "Unknown dish")
         cart = s["cart"]
+        batch = s.pop("batch", None)
+        if batch_ticket:
+            check(
+                batch
+                and batch["ticket"] == batch_ticket
+                and batch["expires"] > time.time()
+                and batch["cart"] == snapshot(s),
+                "Cart changed or approval expired.",
+            )
+            for k, n in batch["lines"]:
+                check(k in D and 1 <= n <= 99, "Invalid dish or quantity")
+                check(
+                    not cart
+                    or D[next(iter(cart))]["restaurant_id"] == D[k]["restaurant_id"],
+                    "One restaurant per cart",
+                )
+                cart[k] = cart.get(k, 0) + n
+                check(cart[k] <= 99, "Quantity exceeds 99")
+            s.update(limit=batch["limit"], preview=None)
+            return snapshot(s)
         if swap_from:
             check(swap_from in cart and quantity, "Invalid replacement")
             del cart[swap_from]
