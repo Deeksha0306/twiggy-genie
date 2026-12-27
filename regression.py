@@ -158,6 +158,12 @@ async def test():
         chat(new(), "order from Dosa Junction 7, whatever they recommend")["kind"]
         == "preview"
     )
+    t = new()
+    assert "Coffee" in chat(t, "add a coffee")["text"]
+    assert not rest(t, "view_cart").json()["items"]
+    assert chat(t, "add a masala dosa")["kind"] == "preview"
+    assert chat(new(), "add 1 x d0001 under ₹500")["data"]["total"] == 343
+    print("PASS unavailable coffee, direct chat order and suggestion command")
     print("PASS paneer swap, spoken budget and actual injected restaurant")
     print("PASS high-value second approval and multi-turn edits")
 

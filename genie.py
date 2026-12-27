@@ -63,6 +63,12 @@ async def suggest(text, names, cuisines):
                 return q, None
             if c in cuisines.values():
                 return None, c
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        logging.warning(
+            "Gemini HTTP %s (model %s). Check key, model access or quota.", code, model
+        )
+        return False
     except (
         httpx.HTTPError,
         ValueError,
@@ -113,6 +119,28 @@ async def respond(t, cid, p, session, trace_out):
 
     trace = []
     try:
+        if re.search(r"\b(?:coffee|cappuccino|espresso|latte)\b", t) and not any(
+            "coffee" in d["name"].lower() for d in D.values()
+        ):
+            yield event(
+                "refuse",
+                "Coffee isn’t on our menu. Your cart hasn’t changed. Would you like to try a dessert?",
+            )
+            return
+        chosen = re.fullmatch(r"add (\d{1,2}) x (d[0-9]{4}) under ₹(\d{1,6})", t)
+        if chosen and int(chosen[1]) > 0:
+            await call(
+                "add_to_cart",
+                dish_id=chosen[2].upper(),
+                quantity=int(chosen[1]),
+                budget=int(chosen[3]),
+            )
+            yield event(
+                "preview",
+                "Review your cart before confirming.",
+                data=await call("preview_order"),
+            )
+            return
         if t in ("confirm", "confirm again"):
             if not cid:
                 yield event("clarify", "Please preview the cart first.")
@@ -297,6 +325,19 @@ async def respond(t, cid, p, session, trace_out):
             if not query and not cuisine and os.getenv("GEMINI_API_KEY"):
                 yield event("progress", "Looking for a dish you might like…")
                 proposal = await suggest(t, names, cuisines)
+                trace.append(
+                    dict(
+                        name="Gemini",
+                        args={
+                            "result": "suggestion"
+                            if proposal
+                            else "unavailable"
+                            if proposal is False
+                            else "clarification"
+                        },
+                        ok=proposal is not False,
+                    )
+                )
                 if proposal:
                     query, cuisine = proposal
                     suggestion = True
@@ -363,7 +404,9 @@ async def respond(t, cid, p, session, trace_out):
             if suggestion:
                 yield event(
                     "suggest",
-                    f"How about {d['name']} at {R[d['restaurant_id']]['name']} for ₹{d['price']} each? Ask for it by name to add it.",
+                    f"How about {d['name']} at {R[d['restaurant_id']]['name']} for ₹{d['price']} each?",
+                    command=f"add {q} x {d['id'].lower()} under ₹{cap}",
+                    label=f"Add {q} × {d['name']} · ₹{q * d['price']}",
                 )
                 return
             await call("add_to_cart", dish_id=d["id"], quantity=q, budget=cap)

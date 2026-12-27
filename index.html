@@ -687,8 +687,8 @@
           () => send(again ? "confirm again" : "confirm"),
         ).className = "action";
       }
-      async function send(t) {
-        say(t, "bubble mine");
+      async function send(t,display=t) {
+        say(display, "bubble mine");
         const res = await api("chat", { text: t, confirmation_id: quote });
         const reader = res.body
           .pipeThrough(new TextDecoderStream())
@@ -712,6 +712,10 @@
               continue;
             }
             say(x.text, x.kind === "progress" ? "trace" : "bubble");
+            if (x.kind==="suggest" && x.command) {
+              const add=button($("feed"),x.label,async()=>{add.disabled=true;await send(x.command,x.label)})
+              $("feed").scrollTop=$("feed").scrollHeight
+            }
             if (["preview", "again"].includes(x.kind))
               showQuote(x.data, x.kind === "again");
             if (["order", "error"].includes(x.kind)) clearQuote();
