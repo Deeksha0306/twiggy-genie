@@ -291,14 +291,59 @@
           height: 230px;
         }
       }
+      fieldset {
+        margin: 10px 0 18px;
+        border: 1px solid #ddd;
+        border-radius: 12px;
+      }
+      #choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      #choices label {
+        display: flex;
+        align-items: center;
+        border-radius: 20px;
+        padding: 6px 9px;
+        background: #f4f5ef;
+        cursor: pointer;
+      }
+      #choices label:has(:checked) {
+        background: #d8ecdb;
+      }
+      #choices input {
+        width: auto;
+        accent-color: #184d3c;
+      }
+      #activity {
+        max-height: 130px;
+        overflow: auto;
+      }
+      #sign button,
+      #save {
+        width: 100%;
+      }
+      #sign #reset {
+        width: auto;
+      }
+      #sign #locate {
+        width: auto;
+      }
+      #auth {
+        border: none;
+      }
+      #slot {
+        margin-bottom: 14px;
+      }
     </style>
   </head>
   <body>
     <header>
-      <strong>✳ Twiggy <i>Genie</i></strong>
+      <strong>Twiggy <i>Genie</i></strong>
       <div class="row">
-        <span class="pill">Simulation · No payments</span
-        ><button id="out" hidden>Sign out</button>
+        <button id="out" hidden>Sign out</button>
       </div>
     </header>
     <div id="problem" role="alert"></div>
@@ -323,11 +368,7 @@
         </svg>
       </section>
       <section id="sign">
-        <h2>Try Genie</h2>
-        <button class="action" id="guest">Start a fresh demo →</button>
-        <p>
-          <small>Vegetarian · Bengaluru · ₹500 · No listed allergies</small>
-        </p>
+        <h2 id="title">Sign in</h2>
         <form id="auth" class="stack line">
           <label
             >Email<input
@@ -345,12 +386,13 @@
               maxlength="128"
               placeholder="At least 10 characters"
           /></label>
-          <div class="row">
-            <button class="orange">Sign in</button
-            ><button type="button" id="join">Create account</button>
-          </div>
+          <button class="orange" id="login">Sign in</button>
         </form>
-        <small>Use synthetic details only. All deliveries are simulated.</small>
+        <div id="slot"></div>
+        <div class="stack line">
+          <button type="button" id="join">Create account</button>
+          <button id="guest">Explore as guest →</button>
+        </div>
       </section>
     </main>
     <main id="workspace" hidden>
@@ -360,9 +402,12 @@
           <section>
             <div class="row">
               <h2>Ask Genie</h2>
-              <span class="pill">MCP · Rule-based</span>
             </div>
             <div id="feed" aria-live="polite"></div>
+            <details>
+              <summary>How Genie helped</summary>
+              <div id="activity"></div>
+            </details>
             <div id="quick">
               <button>Vegetarian lunch under 350</button
               ><button>Make it two</button><button>Something less spicy</button>
@@ -431,31 +476,17 @@
             max="100000"
             required
         /></label>
-        <label
-          >Latitude<input
-            id="lat"
-            type="number"
-            step="any"
-            placeholder="City centre" /></label
-        ><label
-          >Longitude<input
-            id="lng"
-            type="number"
-            step="any"
-            placeholder="City centre"
-        /></label>
       </div>
-      <label
-        >Allergens, comma separated<input
-          id="allergens"
-          placeholder="peanut, dairy"
-      /></label>
-      <p>
-        <small
-          >peanut, tree_nut, gluten, soy, egg, dairy, shellfish · ETA uses
-          coordinates or city centre.</small
-        >
-      </p>
+      <div class="row">
+        <button type="button" id="locate">Use my location</button
+        ><button type="button" id="reset" hidden>Clear location</button>
+      </div>
+      <p><small id="where" role="status"></small></p>
+      <fieldset>
+        <legend>Food allergies · Optional</legend>
+        <small>Leave all unchecked if you have none.</small>
+        <div id="choices"></div>
+      </fieldset>
       <button class="action" id="save">Save profile & clear cart</button>
     </form>
     <script>
@@ -504,25 +535,70 @@
         return path === "chat" ? r : r.json();
       }
       const tool = (name, args = {}) => api("tools/" + name, args);
+      let coords = null,
+        requestId = 0,
+        signup = false;
+      function locationState(pos = null, msg = "") {
+        coords = pos;
+        $("reset").hidden = !pos;
+        $("where").textContent =
+          msg ||
+          (pos
+            ? "Location selected. Saving your profile stores it for delivery estimates."
+            : "Optional. We use the city centre for delivery estimates unless you share your location.");
+      }
+      locationState();
+      $("city").onchange = $("reset").onclick = () => {
+        requestId++;
+        locationState();
+      };
+      $("locate").onclick = () => {
+        const id = ++requestId;
+        const fail = () => {
+          if (id === requestId)
+            locationState(
+              null,
+              "Location unavailable. We’ll use the city centre.",
+            );
+        };
+        if (!navigator.geolocation) return fail();
+        locationState(null, "Waiting for location permission…");
+        navigator.geolocation.getCurrentPosition(
+          ({ coords: c }) => {
+            if (id === requestId)
+              locationState({ lat: c.latitude, lng: c.longitude });
+          },
+          fail,
+          { timeout: 8000 },
+        );
+      };
+      for (const a of [
+        "peanut",
+        "tree_nut",
+        "dairy",
+        "soy",
+        "gluten",
+        "egg",
+        "shellfish",
+      ]) {
+        const label = node($("choices"), "label", "");
+        const input = node(label, "input", "");
+        input.type = "checkbox";
+        input.value = a;
+        label.append(a[0].toUpperCase() + a.slice(1).replace("_", " "));
+      }
       function profile() {
-        let p = {};
-        for (let k of [
-          "city",
-          "diet",
-          "address",
-          "budget",
-          "lat",
-          "lng",
-          "allergens",
-        ])
-          p[k] = $(k).value;
-        p.budget = +p.budget;
-        p.allergens = p.allergens
-          .split(",")
-          .map((x) => x.trim())
-          .filter(Boolean);
-        for (let k of ["lat", "lng"]) p[k] = p[k] ? +p[k] : null;
-        return p;
+        return {
+          city: $("city").value,
+          diet: $("diet").value,
+          address: $("address").value.trim(),
+          budget: +$("budget").value,
+          lat: coords?.lat ?? null,
+          lng: coords?.lng ?? null,
+          allergens: [
+            ...document.querySelectorAll("#choices input:checked"),
+          ].map((el) => el.value),
+        };
       }
       const creds = () => ({
         email: $("email").value,
@@ -550,12 +626,20 @@
         );
       $("auth").onsubmit = (e) => {
         e.preventDefault();
+        if (signup) return $("prefs").requestSubmit();
         run(async () => start(await api("login", creds())));
       };
       $("join").onclick = () => {
-        $("sign").append($("prefs"));
-        $("prefs").hidden = false;
-        $("save").textContent = "Finish signup";
+        signup = !signup;
+        $("slot").append($("prefs"));
+        $("prefs").hidden = !signup;
+        $("login").hidden = $("guest").hidden = signup;
+        $("title").textContent = signup ? "Create account" : "Sign in";
+        $("join").textContent = signup ? "Back to sign in" : "Create account";
+        $("save").textContent = "Create account";
+        $("password").autocomplete = signup
+          ? "new-password"
+          : "current-password";
       };
       $("prefs").onsubmit = (e) => {
         e.preventDefault();
@@ -594,7 +678,7 @@
           x.address +
           " · ₹" +
           x.total +
-          "\nExpires " +
+          "\nDemo order only · Expires " +
           new Date(x.expires * 1000).toLocaleTimeString() +
           "\n";
         button(
@@ -619,7 +703,9 @@
           for (const line of lines) {
             const x = JSON.parse(line);
             if (x.kind === "tool") {
-              say(
+              node(
+                $("activity"),
+                "div",
                 (x.ok ? "✓ " : "× ") + x.name + " " + JSON.stringify(x.args),
                 "trace",
               );
@@ -743,7 +829,11 @@
           $("workspace").hidden = $("out").hidden = false;
           $("profile").append($("prefs"));
           $("prefs").hidden = false;
-          for (const k of Object.keys(profile())) $(k).value = p[k] ?? "";
+          for (const k of ["city", "diet", "address", "budget"])
+            $(k).value = p[k];
+          if (p.lat != null) locationState({ lat: p.lat, lng: p.lng });
+          for (const box of document.querySelectorAll("#choices input"))
+            box.checked = p.allergens.includes(box.value);
           $("summary").textContent =
             p.city + " · " + p.diet + " · ₹" + p.budget + " · Edit profile";
           say(

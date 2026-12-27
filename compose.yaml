@@ -5,6 +5,8 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       PUBLIC_HOST: ${PUBLIC_HOST:-localhost:8000}
     volumes:
       - orders:/var/data

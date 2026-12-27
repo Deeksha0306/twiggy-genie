@@ -53,7 +53,7 @@ class Input(BaseModel):
 
 class Profile(Input):
     diet: Diet
-    allergens: list[str] = Field(max_length=20)
+    allergens: list[str] = Field(default_factory=list,max_length=20)
     city: str
     budget: Money = 500
     address: str = Field(default="City centre", min_length=1, max_length=200)
@@ -63,7 +63,7 @@ class Profile(Input):
     @field_validator("allergens")
     @classmethod
     def labels(cls, v):
-        v = list(map(normalize, v))
+        v = [a for a in map(normalize, v) if a not in ("", "none", "no allergies")]
         if set(v) - {
             "egg",
             "dairy",

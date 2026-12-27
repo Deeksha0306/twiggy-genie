@@ -14,7 +14,9 @@ if __name__ == "__main__":
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = str(sock.getsockname()[1])
-        env = dict(os.environ, DB=str(Path(tmp) / "test.db"), PORT=port)
+        env = dict(
+            os.environ, GEMINI_API_KEY="", DB=str(Path(tmp) / "test.db"), PORT=port
+        )
         url = "http://127.0.0.1:" + port
         proc = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "server:app", "--port", port],

@@ -1,4 +1,4 @@
-# Release acceptance · 26 December 2026
+# Release acceptance · 27 December 2026
 
 Private review build. **Public submission readiness is blocked** until deployment, publication, external verification and owner review.
 
@@ -21,3 +21,5 @@ Private review build. **Public submission readiness is blocked** until deploymen
 | GitHub | See included Git bundle | Pending |
 
 These URLs require a local server. Do not submit loopback links. [Deployment and external test steps](DEPLOY.md).
+
+27 Dec retest passed at 390 and 1280 px with empty allergy selection, simulated location permission and denial, guest checkout and cancel. All local regressions passed. Optional Gemini suggestion calls tested with stubs only. 40-case rerun with model disabled recorded 118.8 ms average.

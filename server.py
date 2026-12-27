@@ -13,6 +13,9 @@ from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import Field, ValidationError, create_model
 from starlette.requests import Request
 
+from dotenv import load_dotenv
+
+load_dotenv(".env")
 import commerce as c
 from genie import stream
 

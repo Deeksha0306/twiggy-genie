@@ -11,6 +11,71 @@ from mcp.client.streamable_http import streamable_http_client
 from commerce import D, R, safe
 
 
+async def suggest(text, names, cuisines):
+    """Only request a catalog search. Never expose credentials, profile or cart to the model."""
+    key = os.getenv("GEMINI_API_KEY")
+    if not key:
+        return None
+    model = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
+    if not re.fullmatch(r"[A-Za-z0-9.-]+", model):
+        return None
+    functions = [
+        {
+            "name": "search_restaurants",
+            "description": "Suggest a single dish or cuisine for a food request. For unclear or unrelated messages, ask instead.",
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "query": {"type": "STRING", "enum": sorted(names)},
+                    "cuisine": {
+                        "type": "STRING",
+                        "enum": sorted(set(cuisines.values())),
+                    },
+                },
+            },
+        },
+        {
+            "name": "clarify",
+            "description": "Use for ambiguous messages or unsupported requests.",
+        },
+    ]
+    body = {
+        "contents": [{"role": "user", "parts": [{"text": text}]}],
+        "tools": [{"functionDeclarations": functions}],
+        "toolConfig": {"functionCallingConfig": {"mode": "ANY"}},
+    }
+    try:
+        async with httpx.AsyncClient(timeout=8, trust_env=False) as client:
+            r = await client.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                headers={"x-goog-api-key": key},
+                json=body,
+            )
+            r.raise_for_status()
+            parts = r.json()["candidates"][0]["content"]["parts"]
+            fn = next((v["functionCall"] for v in parts if "functionCall" in v), {})
+            if fn.get("name") != "search_restaurants":
+                return None
+            args = fn["args"]
+            q = args.get("query")
+            c = args.get("cuisine")
+            if q in names:
+                return q, None
+            if c in cuisines.values():
+                return None, c
+    except (
+        httpx.HTTPError,
+        ValueError,
+        KeyError,
+        TypeError,
+        IndexError,
+        AttributeError,
+    ):
+        logging.warning("Gemini suggestion unavailable. Using local search.")
+        return False
+    return None
+
+
 @asynccontextmanager
 async def connect(token, url=None):
     url = url or "http://127.0.0.1:" + os.getenv("PORT", "8000") + "/mcp"
@@ -228,6 +293,18 @@ async def respond(t, cid, p, session, trace_out):
             named = re.search(r"\bfrom (.+?)(?:,|$)", t)
             if named:
                 query = named[1]
+            suggestion = False
+            if not query and not cuisine and os.getenv("GEMINI_API_KEY"):
+                yield event("progress", "Looking for a dish you might like…")
+                proposal = await suggest(t, names, cuisines)
+                if proposal:
+                    query, cuisine = proposal
+                    suggestion = True
+                elif proposal is False:
+                    yield event(
+                        "progress",
+                        "Suggestions are unavailable. Trying a direct menu search…",
+                    )
             if not (
                 query
                 or cuisine
@@ -283,6 +360,12 @@ async def respond(t, cid, p, session, trace_out):
                 )
                 return
             d = max(fits, key=lambda d: (d["rating"], -d["eta"]))
+            if suggestion:
+                yield event(
+                    "suggest",
+                    f"How about {d['name']} at {R[d['restaurant_id']]['name']} for ₹{d['price']} each? Ask for it by name to add it.",
+                )
+                return
             await call("add_to_cart", dish_id=d["id"], quantity=q, budget=cap)
         yield event(
             "preview",

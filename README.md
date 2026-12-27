@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-A simulated food-ordering server for MCP clients and a browser concierge. No payment, dispatch, model key or live restaurant connection. All testing here was local on 26 December 2026. Private review build.
+A simulated food-ordering server for MCP clients and a browser concierge. No payment, dispatch, model key or live restaurant connection. All testing here was local on 27 December 2026. Private review build.
 
 [Architecture](ARCHITECTURE.md) · [Acceptance](ACCEPTANCE.md) · [Walkthrough](WALKTHROUGH.md) · [Deployment](DEPLOY.md) · [Three-line summary](SUMMARY.txt)
 
@@ -18,7 +18,7 @@ python seed.py
 python -m uvicorn server:app --port 8000
 ```
 
-Open [the local app](http://127.0.0.1:8000/). Choose **Start a fresh demo** for an isolated vegetarian account in Bengaluru, or **Create account** with a synthetic email and unique 10+ character password. Sign out and sign in with those details to test persistence. Demo sessions have no recoverable password. Browser sign-out clears tab storage. Bearer tokens expire after 24 hours and remain usable until expiry.
+Open [the local app](http://127.0.0.1:8000/). Choose **Explore as guest** for an isolated vegetarian account in Bengaluru, or **Create account** with a synthetic email and unique 10+ character password. Sign out and sign in with those details to test persistence. Demo sessions have no recoverable password. Browser sign-out clears tab storage. Bearer tokens expire after 24 hours and remain usable until expiry.
 
 [Official ZIP](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip) is fetched by seed.py, SHA-256 checked and read as JSON. Expected counts are 120, 3000, 40. Original IDs are preserved. The data folder is ignored by Git. A changed archive fails closed until reviewed. Python reads process environment variables, see [.env.example](.env.example). If changing ports, match PORT to the Uvicorn port for the in-process agent's loopback client.
 
@@ -72,7 +72,7 @@ verify.py launches a temporary loopback server and SQLite file. The default run 
 | Passed local assertions | 35/40 (87.5%) |
 | Cases with detected violations | 0/40 |
 | Mean agent calls per intent | 3.45 |
-| Mean wall time per intent | 131.6 ms |
+| Mean wall time per intent | 118.8 ms |
 | Inference cost | USD 0, zero model requests or tokens |
 
 [Raw final rows](results.json) include dish IDs, total, trace names, response category, checks and timings. Each case uses a fresh token, profile and original text. Missing budgets default to ₹500. Timing includes token creation, chat, assertion reads and a scripted explicit confirmation for valid previews. The call count excludes independent REST verification. There were 17 previews followed by simulated orders, six clarification questions and 17 refusals, five of which failed our rubric. Cost excludes compute, development assistance and future hosting. These are deterministic agent measurements, not LLM benchmarks or organizer scores.
@@ -85,6 +85,14 @@ Five misses remained. Intent 5 requested ten paneer biryanis in Pune with ₹400
 
 ## Boundaries and AI assistance
 
-Genie uses English patterns, catalog vocabulary and cart state. No Gemini or other model is connected. Unsupported phrasing can be misread, especially combined requests, quantities, loose exclusions and arbitrary substitutions. Set critical allergies and budget in the profile. The simulator only knows the seven dataset allergen labels and a few name checks. It cannot establish actual food safety. One restaurant per cart. ETA uses city centre unless coordinates are supplied. Address text is not geocoded. Profile edits reset the cart. No password recovery, remote token revocation, production rate limiting or cleanup job. Use fake data only.
+Genie uses English patterns, catalog vocabulary and cart state. Gemini suggestions are optional and disabled by default. Unsupported phrasing can be misread, especially combined requests, quantities, loose exclusions and arbitrary substitutions. Set critical allergies and budget in the profile. The simulator only knows the seven dataset allergen labels and a few name checks. It cannot establish actual food safety. One restaurant per cart. ETA uses city centre unless coordinates are supplied. Address text is not geocoded. Profile edits reset the cart. No password recovery, remote token revocation, production rate limiting or cleanup job. Use fake data only.
 
-**AI usage log, 26 Dec 2026.** Deeksha supplied the project brief, priorities, dataset URL and private review instructions. OpenAI Codex inspected the dataset, generated the implementation, UI, seed script, tests, deployment files and documentation, executed local checks, diagnosed the SDK and browser issues and reran tests. Codex also wrote the local evaluation rubric. No participant repository was imported. Deeksha's independent review, modifications, publication, deployment and submission remain pending. Update this log after review.
+**AI usage log, 26–27 Dec 2026.** Deeksha supplied the project brief, priorities, dataset URL and private review instructions. OpenAI Codex inspected the dataset, generated the implementation, UI, seed script, tests, deployment files and documentation, executed local checks, diagnosed the SDK and browser issues and reran tests. Codex also wrote the local evaluation rubric. No participant repository was imported. Deeksha's independent review, modifications, publication, deployment and submission remain pending. Update this log after review.
+
+## 27 December update
+
+Codex separated signup and login, added optional allergy checkboxes, browser geolocation and optional Gemini search suggestions. Location requires permission on localhost or HTTPS. No map service is used. Coordinates are saved with the profile when submitted and can be cleared. Only use test data. Kitchen cards come from the official search results. Expand How Genie helped for the tool trace.
+
+For an existing installation, stop the server and copy the updated source into the same app folder, preserving twiggy.db, .env, data and .venv. Run start.ps1 again. For a new installation use the setup above. To enable suggestions, copy .env.example to .env if that file does not exist. Set GEMINI_API_KEY there, restart and try "I feel like something crunchy and tangy". Use a supported function-calling model via GEMINI_MODEL if needed. Keep .env private. Do not put the key in HTML. Configured requests can incur provider charges and send the free-form request plus catalog vocabulary to Google. No separate location, address, credentials or cart are included. Avoid private details in messages.
+
+Gemini can suggest search arguments for free-form requests without a recognized dish or cuisine. Only catalog names are accepted. Genie checks the result through MCP, shows a suggestion and requires a request by name. Direct orders, edits, constraints and checkout remain local. This is not a full LLM conversation agent. The evaluation runner disables Gemini. python suggestion_test.py uses stubbed responses and a timeout. Live model performance, cost and availability remain unverified. The browser suite also supports python verify.py signup_test.py browser_test.py.
