@@ -99,3 +99,8 @@ Gemini can suggest search arguments for free-form requests without a recognized 
 
 ### Chat patch
 Codex added a clear unavailable-coffee reply, an Add action on Gemini suggestions, and a diagnostic. Run python check_gemini.py from the project directory to send one real test prompt to Gemini (provider usage charges may apply). Restart the server after changing .env. Expand How Genie helped to see whether a suggestion used Gemini. Direct dish requests still use MCP without an LLM. The published 40-case measurements are from v2. Chat patch regressions exercised coffee, direct masala dosa and a suggested item command without live model access.
+
+### Current Gemini planner update (supersedes suggestion-only behavior)
+Codex added Gemini function selection for open-ended browsing, adding, quantity changes, milder substitutions, cart questions and previews. With a key, ordinary meal requests now send the message, base menu names, cuisine labels, current cart dish IDs, names and quantities and an optional last suggestion to Google. The previous suggestion is held per session in process memory for up to five minutes. Direct commands and safety checks can bypass the model. The server validates a single proposed action and runs the corresponding MCP sequence. Only explicit user confirmations can place an order. Replies use verified results and templates. A missing key or service failure allows local matching. Restart after replacing genie.py.
+ 
+Run python verify.py planner_test.py for simulated model choices with real MCP, and python check_gemini.py for a live request with your own key. No live planner benchmark was run. Historical measurements above are for local mode. Additional provider requests may incur cost. Avoid sensitive information in chat.

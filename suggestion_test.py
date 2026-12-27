@@ -16,7 +16,7 @@ async def test():
             ("place_order", "dosa", None),
             ("search_restaurants", "invented", None),
         ]:
-            fn = {"name": name, "args": {"query": query}}
+            fn = {"name": name, "args": {"dish": query}}
             post.return_value = httpx.Response(
                 200,
                 request=httpx.Request("POST", "https://example.invalid"),
